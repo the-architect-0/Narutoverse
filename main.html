@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zakes Pirates</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NarutoVerse</h1>
+            <p class="subtitle">Explore the world of Naruto</p>
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="Search for Naruto series...">
+                <button id="search-btn">Search</button>
+            </div>
+        </header>
+
+        <div class="loader" id="loader">
+            <div class="loader-spinner"></div>
+            <p>Loading anime data...</p>
+        </div>
+
+        <div class="anime-grid" id="anime-grid">
+            <!-- Anime cards will be inserted here -->
+        </div>
+
+        <div class="anime-detail" id="anime-detail">
+            <!-- Single anime detail view will be inserted here -->
+        </div>
+
+        <footer>
+            <p>Data provided by Jikan API | Naruto Anime Browser © 2023</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const animeGrid = document.getElementById('anime-grid');
+            const animeDetail = document.getElementById('anime-detail');
+            const loader = document.getElementById('loader');
+            const searchInput = document.getElementById('search-input');
+            const searchBtn = document.getElementById('search-btn');
+            
+            // Initial load - fetch Naruto anime
+            fetchAnime('naruto');
+            
+            // Search functionality
+            searchBtn.addEventListener('click', () => {
+                const query = searchInput.value.trim();
+                if (query) {
+                    fetchAnime(query);
+                }
+            });
+            
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const query = searchInput.value.trim();
+                    if (query) {
+                        fetchAnime(query);
+                    }
+                }
+            });
+            
+            function fetchAnime(query) {
+                loader.style.display = 'block';
+                animeGrid.innerHTML = '';
+                
+                fetch(`https://api.jikan.moe/v4/anime?q=${query}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loader.style.display = 'none';
+                        displayAnime(data.data);
+                    })
+                    .catch(error => {
+                        loader.style.display = 'none';
+                        animeGrid.innerHTML = `
+                            <div class="error">
+                                <p>Failed to fetch data. Please try again later.</p>
+                                <p>${error}</p>
+                            </div>
+                        `;
+                    });
+            }
+            
+            function displayAnime(animeList) {
+                animeGrid.innerHTML = '';
+                
+                if (animeList.length === 0) {
+                    animeGrid.innerHTML = '<p>No anime found. Try a different search.</p>';
+                    return;
+                }
+                
+                animeList.forEach(anime => {
+                    const animeCard = document.createElement('div');
+                    animeCard.className = 'anime-card';
+                    
+                    animeCard.innerHTML = `
+                        <img src="${anime.images.jpg.image_url}" alt="${anime.title}">
+                        <div class="anime-info">
+                            <h3 class="anime-title">${anime.title}</h3>
+                            <div class="anime-details">
+                                <p>Type: ${anime.type}</p>
+                                <p>Episodes: ${anime.episodes}</p>
+                                <p>Score: ${anime.score}</p>
+                            </div>
+                            <button class="view-btn" data-id="${anime.mal_id}">View Details</button>
+                        </div>
+                    `;
+                    
+                    animeGrid.appendChild(animeCard);
+                });
+                
+                // Add event listeners to view buttons
+                document.querySelectorAll('.view-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const animeId = e.target.getAttribute('data-id');
+                        showAnimeDetail(animeId);
+                    });
+                });
+            }
+            
+            function showAnimeDetail(animeId) {
+                loader.style.display = 'block';
+                animeGrid.style.display = 'none';
+                
+                fetch(`https://api.jikan.moe/v4/anime/${animeId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loader.style.display = 'none';
+                        displayAnimeDetail(data.data);
+                    })
+                    .catch(error => {
+                        loader.style.display = 'none';
+                        animeDetail.innerHTML = `
+                            <button class="back-btn" id="back-btn">Back to List</button>
+                            <p>Failed to fetch anime details. Please try again later.</p>
+                            <p>${error}</p>
+                        `;
+                        addBackButtonListener();
+                    });
+            }
+            
+            function displayAnimeDetail(anime) {
+                animeDetail.innerHTML = `
+                    <button class="back-btn" id="back-btn">Back to List</button>
+                    <div class="detail-content">
+                        <div class="detail-poster">
+                            <img src="${anime.images.jpg.large_image_url}" alt="${anime.title}">
+                        </div>
+                        <div class="detail-info">
+                            <h2 class="detail-title">${anime.title}</h2>
+                            <div class="detail-score">Score: ${anime.score}</div>
+                            <p class="detail-text">${anime.synopsis || 'No synopsis available.'}</p>
+                            <p class="detail-text"><strong>Type:</strong> ${anime.type}</p>
+                            <p class="detail-text"><strong>Episodes:</strong> ${anime.episodes}</p>
+                            <p class="detail-text"><strong>Status:</strong> ${anime.status}</p>
+                            <p class="detail-text"><strong>Aired:</strong> ${anime.aired.string}</p>
+                            <p class="detail-text"><strong>Genres:</strong> ${anime.genres.map(genre => genre.name).join(', ')}</p>
+                            <p class="detail-text"><strong>Studios:</strong> ${anime.studios.map(studio => studio.name).join(', ')}</p>
+                        </div>
+                    </div>
+                `;
+                
+                animeDetail.style.display = 'block';
+                addBackButtonListener();
+            }
+            
+            function addBackButtonListener() {
+                document.getElementById('back-btn').addEventListener('click', () => {
+                    animeDetail.style.display = 'none';
+                    animeGrid.style.display = 'grid';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
